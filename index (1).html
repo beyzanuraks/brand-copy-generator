@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brand Copy Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f5f5f3;
+      --text: #1a1a1a;
+      --text-muted: #6b6b67;
+      --border: rgba(0,0,0,0.12);
+      --border-strong: rgba(0,0,0,0.25);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a1a;
+        --bg-secondary: #252523;
+        --text: #f0f0ed;
+        --text-muted: #8a8a86;
+        --border: rgba(255,255,255,0.1);
+        --border-strong: rgba(255,255,255,0.25);
+      }
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 3rem 1.5rem 5rem;
+    }
+
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .badge {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      border: 0.5px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 3px 10px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 32px;
+      font-weight: 400;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    h1 em { font-style: italic; color: var(--text-muted); }
+
+    .subtitle {
+      font-size: 15px;
+      color: var(--text-muted);
+      font-weight: 300;
+      margin-bottom: 2.5rem;
+    }
+
+    .api-field { margin-bottom: 1rem; }
+
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      font-family: 'Outfit', sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+      resize: none;
+    }
+
+    input:focus, textarea:focus { border-color: var(--border-strong); }
+
+    .api-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .form-section {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .field { margin-bottom: 1.25rem; }
+    .field:last-child { margin-bottom: 0; }
+
+    .platform-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .platform-btn, .tone-btn {
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 4px;
+      cursor: pointer;
+      font-family: 'Outfit', sans-serif;
+      font-size: 12px;
+      color: var(--text-muted);
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .platform-btn.active, .tone-btn.active {
+      background: var(--bg);
+      border-color: var(--border-strong);
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .tone-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .generate-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      border-radius: var(--radius-md);
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      margin-bottom: 1rem;
+    }
+
+    .generate-btn:hover { opacity: 0.85; }
+    .generate-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .loading-bar {
+      height: 2px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-bottom: 1rem;
+      overflow: hidden;
+      display: none;
+    }
+
+    .loading-bar.active { display: block; }
+
+    .loading-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--text);
+      border-radius: 2px;
+      animation: load 2.5s ease-in-out forwards;
+    }
+
+    @keyframes load {
+      0% { width: 0%; }
+      60% { width: 75%; }
+      90% { width: 90%; }
+    }
+
+    .results { display: none; }
+    .results.visible { display: block; }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .result-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .copy-all-btn {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: none;
+      border: 0.5px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 4px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .copy-all-btn:hover { color: var(--text); border-color: var(--text); }
+
+    .copy-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      margin-bottom: 0.75rem;
+      position: relative;
+    }
+
+    .copy-platform {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .copy-text {
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.65;
+      white-space: pre-wrap;
+      font-weight: 300;
+      padding-right: 60px;
+    }
+
+    .copy-tip {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 0.5px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 5px 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: 'DM Mono', monospace;
+      transition: all 0.15s;
+    }
+
+    .copy-btn:hover { border-color: var(--border-strong); color: var(--text); }
+
+    .error-msg {
+      background: #fff0f0;
+      color: #c0392b;
+      border: 0.5px solid #f5c6c6;
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      font-size: 13px;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .error-msg.visible { display: block; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="badge">Brand Copy Generator</div>
+      <h1>Write copy that <em>actually converts.</em></h1>
+      <p class="subtitle">AI-generated mobile app copy — Instagram, TikTok, ASO & more.</p>
+    </div>
+
+    <div class="api-field">
+      <label>Anthropic API Key</label>
+      <input type="password" id="apiKey" placeholder="sk-ant-..." />
+      <p class="api-note">→ your key stays in-browser, never stored or sent anywhere</p>
+    </div>
+
+    <div class="form-section">
+      <div class="field">
+        <label>App name & what it does</label>
+        <textarea id="appDesc" rows="3" placeholder="e.g. Cleanup — an iPhone storage cleaner that removes junk files in one tap"></textarea>
+      </div>
+
+      <div class="field">
+        <label>Target audience</label>
+        <input type="text" id="audience" placeholder="e.g. iPhone users aged 18–35 who run out of storage" />
+      </div>
+
+      <div class="field">
+        <label>Key benefit / hook</label>
+        <input type="text" id="hook" placeholder="e.g. free up 5GB in under a minute" />
+      </div>
+
+      <div class="field">
+        <label>Platform</label>
+        <div class="platform-grid">
+          <button class="platform-btn active" data-p="Instagram">Instagram</button>
+          <button class="platform-btn" data-p="TikTok">TikTok</button>
+          <button class="platform-btn" data-p="App Store">App Store</button>
+          <button class="platform-btn" data-p="X / Twitter">X / Twitter</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Tone</label>
+        <div class="tone-grid">
+          <button class="tone-btn active" data-t="Bold & punchy">Bold</button>
+          <button class="tone-btn" data-t="Warm & friendly">Warm</button>
+          <button class="tone-btn" data-t="Minimal & clean">Minimal</button>
+          <button class="tone-btn" data-t="Playful & fun">Playful</button>
+          <button class="tone-btn" data-t="Professional">Professional</button>
+          <button class="tone-btn" data-t="Urgent & FOMO">Urgent</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+    <button class="generate-btn" id="genBtn" onclick="generate()">Generate copy →</button>
+    <div class="loading-bar" id="loadingBar"><div class="loading-fill" id="loadingFill"></div></div>
+
+    <div class="results" id="results">
+      <div class="result-header">
+        <span class="result-label">Generated copies</span>
+        <button class="copy-all-btn" onclick="copyAll()">copy all</button>
+      </div>
+      <div id="cardsContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    let selectedPlatforms = ['Instagram'];
+    let selectedTone = 'Bold & punchy';
+    let allResults = [];
+
+    document.querySelectorAll('.platform-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.p;
+        if (selectedPlatforms.includes(p)) {
+          if (selectedPlatforms.length === 1) return;
+          selectedPlatforms = selectedPlatforms.filter(x => x !== p);
+          btn.classList.remove('active');
+        } else {
+          selectedPlatforms.push(p);
+          btn.classList.add('active');
+        }
+      });
+    });
+
+    document.querySelectorAll('.tone-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedTone = btn.dataset.t;
+      });
+    });
+
+    async function generate() {
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const appDesc = document.getElementById('appDesc').value.trim();
+      const audience = document.getElementById('audience').value.trim();
+      const hook = document.getElementById('hook').value.trim();
+      const errEl = document.getElementById('errorMsg');
+
+      errEl.classList.remove('visible');
+
+      if (!apiKey) { showError('Please enter your Anthropic API key.'); return; }
+      if (!appDesc) { showError('Please describe your app.'); return; }
+
+      const btn = document.getElementById('genBtn');
+      const loadingBar = document.getElementById('loadingBar');
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
+      loadingBar.classList.add('active');
+      loadingBar.innerHTML = '<div class="loading-fill"></div>';
+
+      const prompt = `You are an expert mobile app copywriter specializing in high-converting social media and app store copy.
+
+App: ${appDesc}
+Target audience: ${audience || 'general mobile users'}
+Key benefit: ${hook || 'not specified'}
+Tone: ${selectedTone}
+Platforms: ${selectedPlatforms.join(', ')}
+
+Write ${selectedPlatforms.length} copy variation(s), one for each platform requested. Each must be platform-native, appropriately formatted (with hashtags for Instagram, punchy for TikTok, keyword-rich for App Store, concise for Twitter), and optimized for conversion.
+
+Respond ONLY in this exact JSON format, no markdown, no preamble:
+{
+  "copies": [
+    { "platform": "Platform Name", "copy": "The copy text here", "tip": "One-line optimization tip for this platform" }
+  ]
+}`;
+
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 1000,
+            messages: [{ role: 'user', content: prompt }]
+          })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error?.message || 'API error');
+        }
+
+        const data = await res.json();
+        const text = data.content?.[0]?.text || '';
+        const clean = text.replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(clean);
+        allResults = parsed.copies;
+        renderCards(parsed.copies);
+      } catch (e) {
+        showError('Something went wrong: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate copy →';
+        loadingBar.classList.remove('active');
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('errorMsg');
+      el.textContent = msg;
+      el.classList.add('visible');
+    }
+
+    function renderCards(copies) {
+      const container = document.getElementById('cardsContainer');
+      container.innerHTML = '';
+      copies.forEach((c, i) => {
+        const card = document.createElement('div');
+        card.className = 'copy-card';
+        card.innerHTML = `
+          <div class="copy-platform">${c.platform}</div>
+          <div class="copy-text" id="copyText${i}">${escapeHtml(c.copy)}</div>
+          ${c.tip ? `<div class="copy-tip">→ ${escapeHtml(c.tip)}</div>` : ''}
+          <button class="copy-btn" onclick="copyOne(${i})">copy</button>
+        `;
+        container.appendChild(card);
+      });
+      document.getElementById('results').classList.add('visible');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function copyOne(i) {
+      navigator.clipboard.writeText(allResults[i].copy);
+      const btns = document.querySelectorAll('.copy-btn');
+      btns[i].textContent = 'copied!';
+      setTimeout(() => btns[i].textContent = 'copy', 1500);
+    }
+
+    function copyAll() {
+      const all = allResults.map(c => `[${c.platform}]\n${c.copy}`).join('\n\n---\n\n');
+      navigator.clipboard.writeText(all);
+    }
+  </script>
+</body>
+</html>
